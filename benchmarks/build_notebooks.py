@@ -1857,7 +1857,12 @@ K64_DUAL_RUNS = [
     # 67,874 parameters; ~2.6x pairlab60's epoch (T4 profile ca4f885), so 60
     # epochs take three sessions: this kernel and two finish kernels.
     ("pairlatw64lab60fp64", ["--keep-best", "--pair-lab", "--pair-latent", "8", "--act-hidden", "64", "--msg-dim", "24", "--scalar-dim", "24", "--pair-lab-fp64"], (0, 1), 60),
+    # 2026-11-25: isolate the flow on the pair-feature model. Everything else
+    # is pairlab60's command, including float32 pair features.
+    ("pairlab60flowoff", ["--keep-best", "--pair-lab", "--flow-T", "0"], (0, 1), 60),
 ]
+
+K64_DUAL_READING = {"pairlab60flowoff": "pairlab60"}
 
 DUAL_LAUNCH = """
 import os, subprocess, sys
@@ -1882,7 +1887,8 @@ print("cards:", cards)
 
 
 def build_k64_dual(blob: str, tag: str, flags: list[str], seeds: tuple[int, ...],
-                   epochs: int = 60, max_seconds: int = 39000) -> str:
+                   epochs: int = 60, max_seconds: int = 39000,
+                   reading_ref: str | None = None) -> str:
     """Two K=64 seeds of one configuration in one kernel, one per T4.
 
     The command is build_k64_run's (beams + channels 8 plus ``flags``) on the
@@ -1890,7 +1896,9 @@ def build_k64_dual(blob: str, tag: str, flags: list[str], seeds: tuple[int, ...]
     both cards at once; the real runs go in parallel only if both write a
     result, otherwise the first seed runs alone on card 0. Each seed has its
     own results and checkpoint directory (results_k64/<tag>/seed<s>), its
-    own --max-seconds, and its own log in /kaggle/working/logs.
+    own --max-seconds, and its own log in /kaggle/working/logs. If
+    `reading_ref` is set, a final cell reads this flow-off run against that
+    reference by FLOW_OFF_RULE.
     """
     import hashlib
     bundle_sha = hashlib.sha256(blob.encode()).hexdigest()[:12]
@@ -2033,6 +2041,15 @@ for f in sorted(glob.glob(OUT + "/seed*/*.json")):
 assert not BAD, "seeds failed (exit code or no result): %%s" %% BAD
 """ % (K64_REF60, K64_REF120)),
     ]
+    if reading_ref is not None:
+        refs = _k64_references(extra=() if reading_ref in ("pairlab60", "base60") else (reading_ref,))
+        ref_files = sorted((ROOT / "results_k64" / reading_ref).glob("seed*/*.json"))
+        assert len(ref_files) == 2, ref_files
+        ref_t = [(json.loads(f.read_text()).get("so3c_kwargs") or {}).get("T", "absent")
+                 for f in ref_files]
+        cells.append(code(_K64_FLOW_OFF_SUMMARY % (
+            reading_ref, ref_t, refs[reading_ref], refs["base60"], FLOW_OFF_RULE,
+            _k64_pooled_sd_all())))
     stem = "k64_%s_seeds%s" % (tag, "".join(str(s) for s in seeds))
     name = "kaggle_%s.ipynb" % stem
     _finalise(cells, NB_DIR / name)
@@ -2115,6 +2132,71 @@ def _pooled_sd(groups) -> tuple[float, int]:
     ss = sum(sum((x - sum(g) / len(g)) ** 2 for x in g) for g in groups if len(g) > 1)
     df = sum(len(g) - 1 for g in groups if len(g) > 1)
     return math.sqrt(ss / df), df
+
+
+# Reading of the 2026-11-25 flow-off ablation, fixed before the push:
+# Delta = pairlab60 (flow on) - pairlab60flowoff, on final-weight test AUC.
+FLOW_OFF_RULE = (0.0003, 0.0)
+
+
+def _k64_pooled_sd_all() -> tuple[float, int]:
+    """Within-configuration AUC sd across all five completed K=64 arms."""
+    groups = []
+    for parts in (
+            (("base60", (0, 1)),),
+            (("pairlab60", (0, 1)),),
+            (("pairlatlab60", (0, 1)), ("pairlatlab60fp64", (2,))),
+            (("w64s24lab60", (0, 1)),),
+            (("pairlatw64lab60fp64", (0, 1)),)):
+        rows = []
+        for tag, seeds in parts:
+            for seed in seeds:
+                files = list((ROOT / "results_k64" / tag / ("seed%d" % seed)).glob("*.json"))
+                assert len(files) == 1, files
+                r = json.loads(files[0].read_text())
+                assert r["env"]["torch"] == "2.11.0+cu128" and r["epochs_run"] == 60, files[0]
+                rows.append(r["test_metrics"]["test_auc"])
+        groups.append(rows)
+    assert [len(g) for g in groups] == [2, 2, 3, 2, 2], groups
+    return _pooled_sd(groups)
+
+
+_K64_FLOW_OFF_SUMMARY = """
+# The flow's contribution, Delta = flow on - flow off, by the rule fixed
+# before the push: the flow pays at Delta >= +0.0003 with both flow-on runs
+# above both flow-off runs; it adds nothing at Delta <= 0; else unresolved.
+import json, glob, statistics as st
+from scipy import stats
+RULE_REF, REF_T, REF, BASE60 = %r, %r, %r, %r
+RULE, (POOLED_SD, POOLED_DF) = %r, %r
+assert all(t == "absent" for t in REF_T), REF_T
+on = [r["auc"] for r in REF]
+off = []
+for f in sorted(glob.glob(OUT + "/seed*/*.json")):
+    r = json.load(open(f))
+    kw = r.get("so3c_kwargs") or {}
+    assert kw.get("T") == 0.0, (f, kw)
+    print("flow off seed %%d: AUC %%.7f, %%d epochs" %% (r["seed"], r["test_metrics"]["test_auc"], r["epochs_run"]))
+    if r["epochs_run"] < EPOCHS:
+        print("  skipped: incomplete (%%d of %%d epochs)" %% (r["epochs_run"], EPOCHS))
+        continue
+    off.append(r["test_metrics"]["test_auc"])
+print("flow on (%%s): %%s" %% (RULE_REF, " ".join("%%.7f" %% x for x in on)))
+if len(on) == 2 and len(off) == 2:
+    d = st.mean(on) - st.mean(off)
+    half = stats.t.ppf(0.975, POOLED_DF) * POOLED_SD * (1 / len(on) + 1 / len(off)) ** 0.5
+    if d >= RULE[0] and min(on) > max(off):
+        verdict = "the flow pays"
+    elif d <= RULE[1]:
+        verdict = "the flow adds nothing"
+    else:
+        verdict = "unresolved"
+    print("flow contribution Delta = %%+.7f, 95%%%% interval [%%+.7f, %%+.7f] -> %%s"
+          %% (d, d - half, d + half, verdict))
+    print("context, no verdict: flow off against base60: %%+.7f" %% (st.mean(off) - st.mean(x["auc"] for x in BASE60)))
+else:
+    print("fewer than two complete flow-off runs: no reading")
+"""
 
 
 def _k64_finish_slug(tag: str, seeds_s: str, part: int) -> str:
@@ -3528,14 +3610,20 @@ PROBE_QUEUES = [
         ("pairlab_full", ["--pair-lab"], 4),
         ("control", [], 4),
     ], 2.4),
+    # 2026-11-25: isolate the flow at four seeds. Off/on pairs are adjacent,
+    # so the two cards start each pair together and a budget cut drops pairs.
+    ("flowoff-pairlab", [
+        (arm, flags, s) for s in (0, 1, 2, 3)
+        for arm, flags in (("pairlab_flowoff", ["--pair-lab", "--flow-T", "0"]),
+                           ("pairlab_flowon", ["--pair-lab"]))
+    ], 2.6),
 ]
 
 # Which summary cell a probe queue prints (default "ablation").
-PROBE_QUEUE_SUMMARY = {"fp64-pairlab": "fp64"}
+PROBE_QUEUE_SUMMARY = {"fp64-pairlab": "fp64", "flowoff-pairlab": "flowoff"}
 
-# Which reference pool an "ablation" summary reads against (default
-# "ablation", the 10-18 pools: _probe_references).
-PROBE_QUEUE_REFS = {"deltaz-pairlab": "all"}
+# Which reference pool an "ablation" or "flowoff" summary reads against.
+PROBE_QUEUE_REFS = {"deltaz-pairlab": "all", "flowoff-pairlab": "all"}
 
 # Reading of the float64 screen, fixed before the push: d = mean(pairlab_fp64)
 # - mean(pairlab_f32), three runs each in the same kernel. "pays" if
@@ -3666,6 +3754,62 @@ assert not BAD, "jobs failed: %%s" %% BAD
 """
 
 
+FLOW_PROBE_RULE = (0.00015, 0.05)
+
+
+_FLOWOFF_SUMMARY = """
+# The flow's contribution, Delta = flow on - flow off, four same-seed pairs
+# started together. Fixed before the push: the flow pays at Delta >= +0.00015
+# and Welch p < 0.05; it costs at Delta <= -0.00015 and p < 0.05; otherwise
+# no resolved difference. Printed with the 95%% Welch interval.
+import json, glob, statistics as st, math
+from scipy import stats
+REFS, RULE = %r, %r
+def load(arm):
+    rs = [json.load(open(f)) for f in sorted(glob.glob(OUT + "/%%s/seed*/*.json" %% arm))]
+    for r in rs:
+        kw = r.get("so3c_kwargs") or {}
+        if arm == "pairlab_flowoff":
+            assert kw.get("T") == 0.0, (arm, kw)
+        else:
+            assert "T" not in kw, (arm, kw)
+        env = r["env"]
+        assert env["torch"] == "2.11.0+cu128" and "T4" in env.get("gpu", ""), env
+        print("%%-16s seed %%d: AUC %%.7f  rej@0.3 %%.1f  %%d epochs  %%.2f h  kwargs %%s"
+              %% (arm, r["seed"], r["test_metrics"]["test_auc"], r["test_metrics"]["bg_rej_30"],
+                  r["epochs_run"], r["walltime_sec"] / 3600, kw))
+    return {r["seed"]: r["test_metrics"]["test_auc"] for r in rs if r["epochs_run"] == 20}
+def welch(a, b):
+    va, vb = st.variance(a) / len(a), st.variance(b) / len(b)
+    se = math.sqrt(va + vb)
+    t = (st.mean(a) - st.mean(b)) / se
+    df = (va + vb) ** 2 / (va ** 2 / (len(a) - 1) + vb ** 2 / (len(b) - 1))
+    return st.mean(a) - st.mean(b), se, t, df, 2 * stats.t.sf(abs(t), df)
+on, off = load("pairlab_flowon"), load("pairlab_flowoff")
+a, b = list(on.values()), list(off.values())
+if len(a) < 2 or len(b) < 2:
+    print("fewer than two complete runs per arm: no reading")
+else:
+    d, se, t, df, p = welch(a, b)
+    half = stats.t.ppf(0.975, df) * se
+    if d >= RULE[0] and p < RULE[1]:
+        verdict = "the flow pays"
+    elif d <= -RULE[0] and p < RULE[1]:
+        verdict = "the flow costs"
+    else:
+        verdict = "no resolved difference"
+    print("flow on %%d runs %%.7f | flow off %%d runs %%.7f" %% (len(a), st.mean(a), len(b), st.mean(b)))
+    print("flow contribution Delta = %%+.7f, 95%%%% interval [%%+.7f, %%+.7f] (Welch t %%.2f, df %%.1f, p %%.3f) -> %%s"
+          %% (d, d - half, d + half, t, df, p, verdict))
+    for name, rows, pool in (("flow on", a, [r[0] for r in REFS["pairlab"]]),
+                             ("flow off", b, [r[0] for r in REFS["control"]])):
+        dc, sec, tc, dfc, pc = welch(rows, pool)
+        print("context, no verdict: %%s against %%d earlier runs: %%+.7f (t %%.2f, df %%.1f, p %%.3f)"
+              %% (name, len(pool), dc, tc, dfc, pc))
+assert not BAD, "jobs failed: %%s" %% BAD
+"""
+
+
 def build_probe_queue(blob: str, tag: str, jobs: list, budget_h: float,
                       summary: str = "ablation", ref_pool: str = "ablation") -> str:
     """Probe-protocol runs (arm, flags, seed) drained by two T4s as a queue.
@@ -3679,7 +3823,8 @@ def build_probe_queue(blob: str, tag: str, jobs: list, budget_h: float,
     controls and full --pair-lab runs (`ref_pool` "ablation": the 10-18
     pools; "all": every earlier float32 probe run, _probe_references_all)
     plus the queue's own anchors; with "fp64" it reads the float64 pair
-    features against float32 by FP64_RULE.
+    features against float32 by FP64_RULE; with "flowoff" it reads flow on
+    against flow off by FLOW_PROBE_RULE.
     """
     import hashlib
     bundle_sha = hashlib.sha256(blob.encode()).hexdigest()[:12]
@@ -3690,7 +3835,7 @@ def build_probe_queue(blob: str, tag: str, jobs: list, budget_h: float,
               "--n-constituents", "32", "--eval-chunk-size", "2048",
               "--models", "so3c_message_set", "--rounds", "3", "--beams",
               "--channels", "8", "--compile"]
-    assert summary in ("ablation", "fp64"), summary
+    assert summary in ("ablation", "fp64", "flowoff"), summary
     refs = {"ablation": _probe_references, "all": _probe_references_all}[ref_pool]()
     cells = [
         md("""
@@ -3863,6 +4008,8 @@ assert not BAD, "jobs failed: %%s" %% BAD
     if summary == "fp64":
         cells[-1] = code(_FP64_SUMMARY % (FP64_RULE[0], FP64_RULE[1], FP64_RULE[0], FP64_RULE[1],
                                           _probe_references_fp64(), FP64_RULE))
+    elif summary == "flowoff":
+        cells[-1] = code(_FLOWOFF_SUMMARY % (refs, FLOW_PROBE_RULE))
     name = "kaggle_probe_queue_%s.ipynb" % tag.replace("-", "_")
     _finalise(cells, NB_DIR / name)
     meta = {
@@ -5206,7 +5353,8 @@ def _registry() -> dict:
             lambda b, sr=src, t=tag, f=flags, s=seeds: build_k64_continuation_dual(b, sr, t, f, s))
     for tag, flags, seeds, epochs in K64_DUAL_RUNS:
         reg["k64_%s_seeds%s" % (tag, "".join(str(s) for s in seeds))] = (
-            lambda b, t=tag, f=flags, s=seeds, e=epochs: build_k64_dual(b, t, f, s, epochs=e))
+            lambda b, t=tag, f=flags, s=seeds, e=epochs: build_k64_dual(
+                b, t, f, s, epochs=e, reading_ref=K64_DUAL_READING.get(t)))
     reg["k64_%s" % K64_FINISH_QUEUE_NAME] = (
         lambda b: build_k64_finish_queue(b, K64_FINISH_QUEUE_NAME, K64_FINISH_QUEUE_JOBS,
                                          K64_FINISH_QUEUE_SOURCES, K64_FINISH_QUEUE_BUDGET_H))

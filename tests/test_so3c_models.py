@@ -1133,6 +1133,28 @@ def _lab_model(**kw):
     return m
 
 
+def test_flow_T_zero_switches_the_flow_off() -> None:
+    """T=0 makes the logits independent of the flow heads, with zero but
+    finite gradients through them; T=1 keeps the flow active."""
+    p4, mask, _ = _lab_jets()
+    x = torch.cat([p4, mask[..., None]], -1)
+    m0 = _lab_model(pair_lab=True, T=0.0)
+    m1 = _lab_model(pair_lab=True)
+    m1.load_state_dict(m0.state_dict())
+    before0, before1 = m0(x), m1(x)
+    with torch.no_grad():
+        for model in (m0, m1):
+            for head in model.w_head:
+                head.weight.add_(1.0)
+    after0 = m0(x)
+    assert torch.equal(after0, before0)
+    assert not torch.equal(m1(x), before1)
+    m0.zero_grad()
+    torch.nn.functional.cross_entropy(after0, torch.tensor([0, 1, 1, 0])).backward()
+    assert all(q.grad is not None and torch.isfinite(q.grad).all() for q in m0.parameters())
+    assert all(torch.count_nonzero(head.weight.grad) == 0 for head in m0.w_head)
+
+
 def test_lab_switches_exactly_covariant_and_beam_axis_invariant() -> None:
     """With the beams moved along, a general Lorentz transformation leaves
     the logits unchanged; with the beams fixed, so does a rotation about the

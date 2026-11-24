@@ -175,6 +175,28 @@ def test_k64_two_card_runs_are_the_60_epoch_headline_plus_their_flags(nb_dir) ->
         assert meta["id"] == "nsanya/so3c-k64-%s-seeds01" % tag
 
 
+def test_k64_flow_off_is_pairlab60_plus_flow_T0_read_against_pairlab60(nb_dir) -> None:
+    """2026-11-25: the flow-off ablation changes exactly --flow-T 0 and
+    embeds the reading and five-arm seed-spread pool fixed before the push."""
+    import json
+    pairlab60 = _assigned_list(ROOT / "notebooks" / "kaggle_k64_pairlab60_seeds01.ipynb", "BASE")
+    assert B.main(["--only", "k64_pairlab60flowoff_seeds01"]) == 0
+    nb = nb_dir / "kaggle_k64_pairlab60flowoff_seeds01.ipynb"
+    assert _assigned_list(nb, "BASE") == pairlab60 + ["--flow-T", "0"]
+    text = "".join("".join(c["source"]) for c in
+                   json.loads(nb.read_text(encoding="utf-8"))["cells"])
+    assert "TAG, SEEDS, EPOCHS, MAX_SECONDS = 'pairlab60flowoff', [0, 1], 60, 39000" in text
+    assert repr(B.FLOW_OFF_RULE) in text
+    assert repr(B._k64_pooled_sd_all()) in text
+    for row in B._k64_references()["pairlab60"]:
+        assert repr(row["auc"]) in text
+    sd, df = B._k64_pooled_sd_all()
+    assert abs(sd - 0.00019) < 1e-5 and df == 6
+    meta = json.loads((nb_dir / "kernel-metadata-k64-pairlab60flowoff-seeds01.json").read_text())
+    assert meta["id"] == "nsanya/so3c-k64-pairlab60flowoff-seeds01"
+    assert meta["kernel_sources"] == ["nsanya/so3c-data-prep-k-128"]
+
+
 def test_k64_pair_lab_continuation_resumes_the_60_epoch_runs(nb_dir) -> None:
     """The 60 -> 120 continuation runs the two-card pair-feature command with
     --epochs 120 and embeds exactly the committed epoch-60 checkpoints."""
@@ -330,6 +352,31 @@ def test_fp64_probe_queue_pairs_each_seed_and_reads_by_its_rule(nb_dir) -> None:
         assert repr(x) in text
     meta = json.loads((nb_dir / "kernel-metadata-probe-queue-fp64-pairlab.json").read_text())
     assert meta["id"] == "nsanya/so3c-probe-queue-fp64-pairlab"
+
+
+def test_flow_off_probe_queue_pairs_on_and_off_per_seed(nb_dir) -> None:
+    """2026-11-25: four same-seed flow-off/on pairs on the probe protocol,
+    read in-kernel by the rule fixed before the push."""
+    import json
+    control = _assigned_list(ROOT / "notebooks" / "kaggle_probe_screen_base.ipynb", "BASE")
+    assert B.main(["--only", "probe_queue_flowoff_pairlab"]) == 0
+    nb = nb_dir / "kaggle_probe_queue_flowoff_pairlab.ipynb"
+    assert _assigned_list(nb, "BASE") == control
+    text = "".join("".join(c["source"]) for c in
+                   json.loads(nb.read_text(encoding="utf-8"))["cells"])
+    ((jobs, budget),) = [(j, h) for tag, j, h in B.PROBE_QUEUES if tag == "flowoff-pairlab"]
+    assert jobs == [(arm, flags, s) for s in (0, 1, 2, 3)
+                    for arm, flags in (("pairlab_flowoff", ["--pair-lab", "--flow-T", "0"]),
+                                       ("pairlab_flowon", ["--pair-lab"]))]
+    assert budget == 2.6
+    assert repr(B.FLOW_PROBE_RULE) in text and "the flow pays" in text
+    assert "carries the gain" not in text
+    refs = B._probe_references_all()
+    for pool in ("pairlab", "control"):
+        for auc, _ in refs[pool]:
+            assert repr(auc) in text
+    meta = json.loads((nb_dir / "kernel-metadata-probe-queue-flowoff-pairlab.json").read_text())
+    assert meta["id"] == "nsanya/so3c-probe-queue-flowoff-pairlab"
 
 
 def test_k64_width_confirmation_and_its_finish(nb_dir) -> None:
