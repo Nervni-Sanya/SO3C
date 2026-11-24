@@ -1,6 +1,6 @@
 # SO3C status
 
-Last updated 2026-11-08. This is the single place to start from. Commit hashes point at the evidence for every number. Hashes of work from before the snapshot (2026-09-16) are commits in the **so33** repository this one was split from; hashes of later work, some marked **(SO3C)**, are commits in this repository; `git cat-file -t <hash>` tells which (see [Provenance](#provenance)).
+Last updated 2026-11-25. This is the single place to start from. Commit hashes point at the evidence for every number. Hashes of work from before the snapshot (2026-09-16) are commits in the **so33** repository this one was split from; hashes of later work, some marked **(SO3C)**, are commits in this repository; `git cat-file -t <hash>` tells which (see [Provenance](#provenance)).
 
 ## Scope and goal
 
@@ -211,6 +211,38 @@ Full agent text: `so3c_notes/gap_to_sota_2026-09-13.md`. Three of the workflow's
 5. **Combine** if K=128 pays. Width combines with the kNN graph directly. The pair latent does not (key finding 6 of window 2026-10-24 → 10-31). It needs either a sparse redesign, a pair state on edges with only the maps a graph supports, or a hybrid: dense rounds over the leading 64 constituents and kNN rounds over all 128.
 
 Open design choices: the ranking metric (angle against strength), attention on or off, and float64 pair features (which keep the compiled and eager passes in agreement).
+
+## GPU window 2026-11-21 → 2026-11-28 (in progress): does the flow carry anything?
+
+The reviewer criticism accepted on 2026-11-16 is that the covariant flow has never been ablated: every resolved gain came from beams, the scalar channel, pair features, width or the pair latent. For an invariant output the flow can add inductive bias, not expressivity. The user approved the (a) K=64 and (c) probe flow-off runs on 2026-11-16 and their execution on 2026-11-25. This is a measurement of the frozen architecture, not a change to it. Design and implementation plan: `so3c_notes/plan_2026-11-16_flow_off.md` and `plan_2026-11-16_flow_off_impl.md`.
+
+`--flow-T 0` is the only change. A characterization test proves that perturbing every flow-head weight then leaves the logits bit-identical and the flow-head gradients exactly zero, with all other gradients finite; T=1 changes the logits. The rounds, scalar channel, pair features and complex channel mixing remain. Kernels, with no results fetched when this reading was recorded:
+
+- **a, K=64:** `nsanya/so3c-k64-pairlab60flowoff-seeds01`, notebook `kaggle_k64_pairlab60flowoff_seeds01.ipynb`. The committed pairlab60 command plus `--flow-T 0`, seeds 0 and 1, 60 epochs, max-seconds 39000, pinned T4 / torch 2.11.0+cu128. About 9.5 GPU-h. Results will go to `results_k64/pairlab60flowoff/`.
+- **c, probe:** `nsanya/so3c-probe-queue-flowoff-pairlab`, notebook `kaggle_probe_queue_flowoff_pairlab.ipynb`. The committed probe control command plus `--pair-lab` (flow on) or `--pair-lab --flow-T 0` (flow off), seeds 0–3. Each off/on pair starts together on the two cards. Budget cap 2.6 h, about 2.2 GPU-h expected. Results will go to `results_message/repr_screen/flowoff/`.
+
+**Readings, fixed before the push.** In both, Δ = (flow on) − (flow off) on final-weight test AUC.
+
+- **a:** Δ = mean of pairlab60's two runs (0.98417, 0.98467) − mean of the two flow-off runs.
+  - **the flow pays** if Δ ≥ +0.0003 and both pairlab60 runs lie above both flow-off runs;
+  - **the flow adds nothing** if Δ ≤ 0;
+  - otherwise **unresolved**.
+
+  Printed with a 95% interval from the pooled within-configuration sd of base60, pairlab60, the pair latent's three seeds, width and the combined model: 0.00019 on 6 df, giving about ±0.00048. At that sd a true effect of 0.0005 clears the +0.0003 line with probability 0.85, and 0.0007 with 0.98. Context, without a verdict: flow off against base60.
+- **c:** Δ = mean of the four flow-on runs − mean of the four flow-off runs in the same kernel, read with Welch's test.
+  - **the flow pays** if Δ ≥ +0.00015 and p < 0.05;
+  - **the flow costs** if Δ ≤ −0.00015 and p < 0.05;
+  - otherwise **no resolved difference**.
+
+  Printed with its 95% Welch interval. Context, without a verdict: flow on against the seven earlier float32 `--pair-lab` probe runs and flow off against the seven probe controls (which have the flow on but no pair features). Incomplete runs are excluded; fewer than two complete runs per arm gives no reading.
+
+| a | c | conclusion |
+|---|---|---|
+| adds nothing or unresolved | no resolved difference, or costs | The flow adds nothing measurable to invariant top tagging within the printed intervals. Reposition the paper as a construction plus a negative result on the flow; the library waits on an equivariant-output task. |
+| pays | pays | The flow carries part of the gain. The current framing gets a measured basis; run the final combined model with flow off next week. |
+| pays / not | not / pays | The protocols disagree: run the final combined model with flow off next week before rewriting. |
+
+The rewrite of the genre, abstract, solver wording and "current best" label is a separate step after the result and needs its own go-ahead.
 
 ## Key findings, window 2026-11-07 → 11-14 (so far)
 
