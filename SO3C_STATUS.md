@@ -216,7 +216,7 @@ Open design choices: the ranking metric (angle against strength), attention on o
 
 The reviewer criticism accepted on 2026-11-16 is that the covariant flow has never been ablated: every resolved gain came from beams, the scalar channel, pair features, width or the pair latent. For an invariant output the flow can add inductive bias, not expressivity. The user approved the (a) K=64 and (c) probe flow-off runs on 2026-11-16 and their execution on 2026-11-25. This is a measurement of the frozen architecture, not a change to it. Design and implementation plan: `so3c_notes/plan_2026-11-16_flow_off.md` and `plan_2026-11-16_flow_off_impl.md`.
 
-`--flow-T 0` is the only change. A characterization test proves that perturbing every flow-head weight then leaves the logits bit-identical and the flow-head gradients exactly zero, with all other gradients finite; T=1 changes the logits. The rounds, scalar channel, pair features and complex channel mixing remain. Kernels, with no results fetched when this reading was recorded:
+`--flow-T 0` is the only change. A characterization test proves that perturbing every flow-head weight then leaves the logits bit-identical and the flow-head gradients exactly zero, with all other gradients finite; T=1 changes the logits. The rounds, scalar channel, pair features and complex channel mixing remain. Kernels (the readings below were recorded before any results were fetched):
 
 - **a, K=64:** `nsanya/so3c-k64-pairlab60flowoff-seeds01`, notebook `kaggle_k64_pairlab60flowoff_seeds01.ipynb`. The committed pairlab60 command plus `--flow-T 0`, seeds 0 and 1, 60 epochs, max-seconds 39000, pinned T4 / torch 2.11.0+cu128. About 9.5 GPU-h. Results will go to `results_k64/pairlab60flowoff/`.
 - **c, probe:** `nsanya/so3c-probe-queue-flowoff-pairlab`, notebook `kaggle_probe_queue_flowoff_pairlab.ipynb`. The committed probe control command plus `--pair-lab` (flow on) or `--pair-lab --flow-T 0` (flow off), seeds 0–3. Each off/on pair starts together on the two cards. Budget cap 2.6 h, about 2.2 GPU-h expected. Results will go to `results_message/repr_screen/flowoff/`.
@@ -241,6 +241,17 @@ The reviewer criticism accepted on 2026-11-16 is that the covariant flow has nev
 | adds nothing or unresolved | no resolved difference, or costs | The flow adds nothing measurable to invariant top tagging within the printed intervals. Reposition the paper as a construction plus a negative result on the flow; the library waits on an equivariant-output task. |
 | pays | pays | The flow carries part of the gain. The current framing gets a measured basis; run the final combined model with flow off next week. |
 | pays / not | not / pays | The protocols disagree: run the final combined model with flow off next week before rewriting. |
+
+**Results (`4e32fa7`; 2.05 + 9.08 = 11.13 GPU-h): the protocols disagree.** All runs completed and compiled. Every AUC was recomputed from the downloaded scores; score labels, batch orders, checkpoints, T flags and code provenance were checked. The 50 stored files hash-match the Kaggle outputs.
+
+| ablation | flow-on AUC | flow-off AUC | Δ = on − off (95% interval) | pre-registered verdict |
+|---|---|---|---|---|
+| **a, K=64, 60 epochs, seeds 0–1** | pairlab60: 0.9841707 / 0.9846655 | 0.9843284 / 0.9845598 | **−0.0000260** [−0.0005012, +0.0004491] | **the flow adds nothing** |
+| **c, probe, 20 epochs, seeds 0–3** | 0.9814009 / 0.9814247 / 0.9816669 / 0.9815852 | 0.9807476 / 0.9806429 / 0.9812674 / 0.9808021 | **+0.0006544** [+0.0002407, +0.0010681], Welch p = 0.0112 | **the flow pays** |
+
+At K=64 the flow-off mean is 0.98444 against pairlab60's 0.98442. Same-seed on − off differences have opposite signs (−0.000158 and +0.000106), and the interval does not exclude a moderate effect in either direction. Flow off also has lower mean rejection at ε_S = 0.3 (1242.6 against 1296.2) and slightly lower final validation loss (0.15880 against 0.15908); neither secondary comparison changes the AUC reading. At the probe schedule all four same-seed differences are positive (+0.000653, +0.000782, +0.000400, +0.000783). The flow-on mean matches the seven earlier pair-lab probe runs (−0.000003, p = 0.974), while flow off is not resolved against the seven beams-only controls (−0.000194, p = 0.257).
+
+This does **not** justify either global claim “the flow helps” or “the flow is useless”. A short-schedule optimisation benefit that disappears by 60 epochs is one possible explanation, not a tested conclusion. By the decision table fixed before the push, **the next experiment is the final combined model with `--flow-T 0`, seeds 0 and 1 at K=64 over 60 epochs** (about 22.5 GPU-h in two sessions), before any genre or paper rewrite. It has not been run and needs the user's go-ahead.
 
 The rewrite of the genre, abstract, solver wording and "current best" label is a separate step after the result and needs its own go-ahead.
 
