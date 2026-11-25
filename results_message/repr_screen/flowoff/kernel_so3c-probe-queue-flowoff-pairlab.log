@@ -1,0 +1,69 @@
+[{"stream_name":"stderr","time":7.922780675,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.922842853,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.922848879,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.922858482,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":8.552487786,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.552520471,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.552525555999999,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.552529484,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":9.776968392,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":9.777004503,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":9.916260452,"data":"['benchmarks', 'so3c', 'tests']\n"}
+,{"stream_name":"stderr","time":9.917592655,"data":"/tmp/ipykernel_22/2739214522.py:3: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.\n"}
+,{"stream_name":"stderr","time":9.917612742,"data":"  tarfile.open(fileobj=io.BytesIO(base64.b64decode(CODE_B64)), mode=\"r:gz\").extractall(\"/kaggle/working/repo\")\n"}
+,{"stream_name":"stderr","time":9.917626723,"data":"\n"}
+,{"stream_name":"stderr","time":9.917631172,"data":"/tmp/ipykernel_22/2739214522.py:3: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.\n"}
+,{"stream_name":"stderr","time":9.917635671,"data":"  tarfile.open(fileobj=io.BytesIO(base64.b64decode(CODE_B64)), mode=\"r:gz\").extractall(\"/kaggle/working/repo\")\n"}
+,{"stream_name":"stdout","time":10.116912527,"data":"device: Tesla T4\n"}
+,{"stream_name":"stdout","time":10.116943132,"data":"Tesla T4\n"}
+,{"stream_name":"stdout","time":18.368818151,"data":"torch 2.11.0+cu130 - installing 2.11.0+cu128\n"}
+,{"stream_name":"stdout","time":171.97056691,"data":"pip rc 0 in 154 s\n"}
+,{"stream_name":"stdout","time":174.164365753,"data":"torch 2.11.0+cu128 on Tesla T4\n"}
+,{"stream_name":"stdout","time":174.164395848,"data":"Tesla T4\n"}
+,{"stream_name":"stdout","time":176.575215864,"data":"cards: ['Tesla T4', 'Tesla T4']\n"}
+,{"stream_name":"stdout","time":176.80481902,"data":"data: /kaggle/input/notebooks/nsanya/so3c-data-prep-k-128/data | bundle 8adab2baa62f | 8 jobs\n"}
+,{"stream_name":"stdout","time":188.49320695,"data":".                                                                        [100%]\n"}
+,{"stream_name":"stdout","time":188.493240058,"data":"1 passed, 39 deselected in 8.62s\n"}
+,{"stream_name":"stdout","time":188.493243989,"data":" \n"}
+,{"stream_name":"stdout","time":499.188804873,"data":"card 0: exit 0, result True\n"}
+,{"stream_name":"stdout","time":499.188869548,"data":"card 1: exit 0, result True\n"}
+,{"stream_name":"stdout","time":499.188876626,"data":"cards in use: [0, 1]\n"}
+,{"stream_name":"stdout","time":499.209814637,"data":"   0.14 h  card 0: start pairlab_flowoff seed 0\n"}
+,{"stream_name":"stdout","time":499.211591591,"data":"   0.14 h  card 1: start pairlab_flowon seed 0\n"}
+,{"stream_name":"stdout","time":2219.240544535,"data":"   0.61 h  card 0: pairlab_flowoff seed 0 done\n"}
+,{"stream_name":"stdout","time":2219.240580537,"data":"   0.61 h  card 0: start pairlab_flowoff seed 1\n"}
+,{"stream_name":"stdout","time":2319.239165964,"data":"   0.64 h  card 1: pairlab_flowon seed 0 done\n"}
+,{"stream_name":"stdout","time":2319.240113896,"data":"   0.64 h  card 1: start pairlab_flowon seed 1\n"}
+,{"stream_name":"stdout","time":3939.260008378,"data":"   1.09 h  card 0: pairlab_flowoff seed 1 done\n"}
+,{"stream_name":"stdout","time":3939.261214562,"data":"   1.09 h  card 0: start pairlab_flowoff seed 2\n"}
+,{"stream_name":"stdout","time":3999.265076734,"data":"   1.11 h  card 1: pairlab_flowon seed 1 done\n"}
+,{"stream_name":"stdout","time":3999.265108425,"data":"   1.11 h  card 1: start pairlab_flowon seed 2\n"}
+,{"stream_name":"stdout","time":5639.283380785,"data":"   1.56 h  card 0: pairlab_flowoff seed 2 done\n"}
+,{"stream_name":"stdout","time":5639.284536907,"data":"   1.56 h  card 0: start pairlab_flowoff seed 3\n"}
+,{"stream_name":"stdout","time":5679.28661662,"data":"   1.57 h  card 1: pairlab_flowon seed 2 done\n"}
+,{"stream_name":"stdout","time":5679.28788975,"data":"   1.57 h  card 1: start pairlab_flowon seed 3\n"}
+,{"stream_name":"stdout","time":7339.300452551,"data":"   2.04 h  card 0: pairlab_flowoff seed 3 done\n"}
+,{"stream_name":"stdout","time":7359.297649527,"data":"   2.04 h  card 1: pairlab_flowon seed 3 done\n"}
+,{"stream_name":"stdout","time":7379.303435308,"data":"failed: none | skipped: none\n"}
+,{"stream_name":"stdout","time":7379.303469288,"data":"kernel time 2.05 h\n"}
+,{"stream_name":"stdout","time":7379.979231976,"data":"pairlab_flowon   seed 0: AUC 0.9814009  rej@0.3 837.8  20 epochs  0.47 h  kwargs {'channels': 8, 'rounds': 3, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979267046,"data":"pairlab_flowon   seed 1: AUC 0.9814247  rej@0.3 810.9  20 epochs  0.44 h  kwargs {'channels': 8, 'rounds': 3, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979275771,"data":"pairlab_flowon   seed 2: AUC 0.9816669  rej@0.3 807.7  20 epochs  0.44 h  kwargs {'channels': 8, 'rounds': 3, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979282415,"data":"pairlab_flowon   seed 3: AUC 0.9815852  rej@0.3 889.5  20 epochs  0.44 h  kwargs {'channels': 8, 'rounds': 3, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979287786,"data":"pairlab_flowoff  seed 0: AUC 0.9807476  rej@0.3 721.1  20 epochs  0.45 h  kwargs {'channels': 8, 'rounds': 3, 'T': 0.0, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.97930259,"data":"pairlab_flowoff  seed 1: AUC 0.9806429  rej@0.3 767.7  20 epochs  0.45 h  kwargs {'channels': 8, 'rounds': 3, 'T': 0.0, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979308777,"data":"pairlab_flowoff  seed 2: AUC 0.9812674  rej@0.3 814.2  20 epochs  0.45 h  kwargs {'channels': 8, 'rounds': 3, 'T': 0.0, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979314194,"data":"pairlab_flowoff  seed 3: AUC 0.9808021  rej@0.3 788.7  20 epochs  0.45 h  kwargs {'channels': 8, 'rounds': 3, 'T': 0.0, 'beams': True, 'pair_lab': True}\n"}
+,{"stream_name":"stdout","time":7379.979319681,"data":"flow on 4 runs 0.9815194 | flow off 4 runs 0.9808650\n"}
+,{"stream_name":"stdout","time":7379.979324768,"data":"flow contribution Delta = +0.0006544, 95% interval [+0.0002407, +0.0010681] (Welch t 4.30, df 4.2, p 0.011) -\u003e the flow pays\n"}
+,{"stream_name":"stdout","time":7379.979330867,"data":"context, no verdict: flow on against 7 earlier runs: -0.0000029 (t -0.03, df 7.7, p 0.974)\n"}
+,{"stream_name":"stdout","time":7379.979336339,"data":"context, no verdict: flow off against 7 earlier runs: -0.0001936 (t -1.36, df 3.3, p 0.257)\n"}
+,{"stream_name":"stderr","time":7382.976750651,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":7382.976793774,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":7383.1582267,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":7383.158253936,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":7383.973751242,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":7384.065290379,"data":"[NbConvertApp] Writing 335859 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":7386.758741059,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":7387.375270652,"data":"[NbConvertApp] Writing 656503 bytes to __results__.html\n"}
+]
