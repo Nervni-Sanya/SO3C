@@ -1,6 +1,6 @@
 # SO3C status
 
-Last updated 2026-11-25. This is the single place to start from. Commit hashes point at the evidence for every number. Hashes of work from before the snapshot (2026-09-16) are commits in the **so33** repository this one was split from; hashes of later work, some marked **(SO3C)**, are commits in this repository; `git cat-file -t <hash>` tells which (see [Provenance](#provenance)).
+Last updated 2026-11-29. This is the single place to start from. Commit hashes point at the evidence for every number. Hashes of work from before the snapshot (2026-09-16) are commits in the **so33** repository this one was split from; hashes of later work, some marked **(SO3C)**, are commits in this repository; `git cat-file -t <hash>` tells which (see [Provenance](#provenance)).
 
 ## Scope and goal
 
@@ -212,7 +212,22 @@ Full agent text: `so3c_notes/gap_to_sota_2026-09-13.md`. Three of the workflow's
 
 Open design choices: the ranking metric (angle against strength), attention on or off, and float64 pair features (which keep the compiled and eager passes in agreement).
 
-## GPU window 2026-11-21 → 2026-11-28 (in progress): does the flow carry anything?
+## GPU window 2026-11-28 → 2026-12-05 (in progress): the combined model with flow off
+
+The user approved this arbiter on 2026-11-29 after the two flow-off protocols disagreed (`4e32fa7`). It changes exactly one thing in the frozen combined model: add `--flow-T 0` to the committed `pairlatw64lab60fp64` command. Pair features, pair latent 8, width, float64 pair features, seeds, batch order, schedule and readout are unchanged. Results will go to `results_k64/pairlatw64lab60fp64flowoff/`.
+
+- **First session:** `nsanya/so3c-k64-pairlatw64lab60fp64flowoff-seeds01`, seeds 0 and 1 at K=64 over 60 epochs, max-seconds 39000, pinned T4 / torch 2.11.0+cu128.
+- **Finish session:** `nsanya/so3c-k64-pairlatw64lab60fp64flowoff-finish-seeds01`, mounting only the first kernel, resuming each checkpoint with the same command and horizon, max-seconds 40500. Push only after the first has stopped. Expected total: about 22.5 GPU-h in two sessions; a third is not prepared.
+
+**Reading, fixed before the push.** Δ = mean of the two existing combined-model runs (`pairlatw64lab60fp64`: 0.9851047 and 0.9849807) − mean of the two new flow-off runs, on final-weight test AUC.
+
+- **the flow pays** if Δ ≥ +0.0003 and both flow-on runs lie above both flow-off runs;
+- **the flow adds nothing** if Δ ≤ 0;
+- otherwise **unresolved**.
+
+The 95% interval uses the same five-arm pooled within-configuration sd as the previous K=64 ablation: 0.00019 on 6 df, about ±0.00048. Runs below 60 epochs are excluded; fewer than two complete runs gives no reading. The reading is shared by the first and finish notebooks and the finish notebook does not print the ordinary, oppositely directed `K64_CONFIRM_RULE` verdict. Context only, without a verdict: flow off against base60. This experiment answers whether the flow contributes in the final combined model; it does not by itself select a paper genre. Any rewrite remains a separate step requiring the user's go-ahead.
+
+## GPU window 2026-11-21 → 2026-11-28 (closed): does the flow carry anything?
 
 The reviewer criticism accepted on 2026-11-16 is that the covariant flow has never been ablated: every resolved gain came from beams, the scalar channel, pair features, width or the pair latent. For an invariant output the flow can add inductive bias, not expressivity. The user approved the (a) K=64 and (c) probe flow-off runs on 2026-11-16 and their execution on 2026-11-25. This is a measurement of the frozen architecture, not a change to it. Design and implementation plan: `so3c_notes/plan_2026-11-16_flow_off.md` and `plan_2026-11-16_flow_off_impl.md`.
 
