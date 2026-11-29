@@ -1860,9 +1860,12 @@ K64_DUAL_RUNS = [
     # 2026-11-25: isolate the flow on the pair-feature model. Everything else
     # is pairlab60's command, including float32 pair features.
     ("pairlab60flowoff", ["--keep-best", "--pair-lab", "--flow-T", "0"], (0, 1), 60),
+    # 2026-11-29: the arbiter after the probe and K=64 readings disagreed.
+    ("pairlatw64lab60fp64flowoff", ["--keep-best", "--pair-lab", "--pair-latent", "8", "--act-hidden", "64", "--msg-dim", "24", "--scalar-dim", "24", "--pair-lab-fp64", "--flow-T", "0"], (0, 1), 60),
 ]
 
-K64_DUAL_READING = {"pairlab60flowoff": "pairlab60"}
+K64_DUAL_READING = {"pairlab60flowoff": "pairlab60",
+                    "pairlatw64lab60fp64flowoff": "pairlatw64lab60fp64"}
 
 DUAL_LAUNCH = """
 import os, subprocess, sys
@@ -2042,14 +2045,7 @@ assert not BAD, "seeds failed (exit code or no result): %%s" %% BAD
 """ % (K64_REF60, K64_REF120)),
     ]
     if reading_ref is not None:
-        refs = _k64_references(extra=() if reading_ref in ("pairlab60", "base60") else (reading_ref,))
-        ref_files = sorted((ROOT / "results_k64" / reading_ref).glob("seed*/*.json"))
-        assert len(ref_files) == 2, ref_files
-        ref_t = [(json.loads(f.read_text()).get("so3c_kwargs") or {}).get("T", "absent")
-                 for f in ref_files]
-        cells.append(code(_K64_FLOW_OFF_SUMMARY % (
-            reading_ref, ref_t, refs[reading_ref], refs["base60"], FLOW_OFF_RULE,
-            _k64_pooled_sd_all())))
+        cells.append(code(_k64_flow_off_reading(reading_ref)))
     stem = "k64_%s_seeds%s" % (tag, "".join(str(s) for s in seeds))
     name = "kaggle_%s.ipynb" % stem
     _finalise(cells, NB_DIR / name)
@@ -2079,12 +2075,14 @@ assert not BAD, "seeds failed (exit code or no result): %%s" %% BAD
 # --epochs, so 39000 s would have stopped seed 0 at 59 only above ~1345 s per
 # epoch; 40500 s (11.25 h plus setup, inside the 12 h session) is a margin
 # against a slower card. The second session trained 37,194 / 36,671 s.
-K64_FINISH_MAX_SECONDS = {"pairlatw64lab60fp64": 40500}
+K64_FINISH_MAX_SECONDS = {"pairlatw64lab60fp64": 40500,
+                          "pairlatw64lab60fp64flowoff": 40500}
 
 K64_FINISH_DUAL = [
     ("pairlatlab60", ["--keep-best", "--pair-lab", "--pair-latent", "8"], (0, 1), 60),
     ("w64s24lab60", ["--keep-best", "--pair-lab", "--act-hidden", "64", "--msg-dim", "24", "--scalar-dim", "24"], (0, 1), 60),
     ("pairlatw64lab60fp64", ["--keep-best", "--pair-lab", "--pair-latent", "8", "--act-hidden", "64", "--msg-dim", "24", "--scalar-dim", "24", "--pair-lab-fp64"], (0, 1), 60),
+    ("pairlatw64lab60fp64flowoff", ["--keep-best", "--pair-lab", "--pair-latent", "8", "--act-hidden", "64", "--msg-dim", "24", "--scalar-dim", "24", "--pair-lab-fp64", "--flow-T", "0"], (0, 1), 60),
 ]
 
 # How many sessions a run takes (default 2: the first kernel and one finish).
@@ -2096,6 +2094,10 @@ K64_FINISH_PARTS = {"pairlatw64lab60fp64": 3}
 # pairlab60). The combined model is read against width, the best confirmed
 # configuration: it pays only if its components' gains add.
 K64_FINISH_RULE_REF = {"pairlatw64lab60fp64": "w64s24lab60"}
+
+# A finish kernel with this reference replaces the ordinary confirmation
+# reading by the mirrored flow-off reading.
+K64_FINISH_FLOW_OFF = {"pairlatw64lab60fp64flowoff": "pairlatw64lab60fp64"}
 
 # Reading of a finished K=64 confirmation, fixed before the push, on the final
 # weights against pairlab60's two runs (the same stack, two-card kernel, 60
@@ -2171,11 +2173,15 @@ RULE_REF, REF_T, REF, BASE60 = %r, %r, %r, %r
 RULE, (POOLED_SD, POOLED_DF) = %r, %r
 assert all(t == "absent" for t in REF_T), REF_T
 on = [r["auc"] for r in REF]
-off = []
+records = dict(globals().get("DONE", {}))
 for f in sorted(glob.glob(OUT + "/seed*/*.json")):
     r = json.load(open(f))
+    records[r["seed"]] = r
+off = []
+for s in sorted(records):
+    r = records[s]
     kw = r.get("so3c_kwargs") or {}
-    assert kw.get("T") == 0.0, (f, kw)
+    assert kw.get("T") == 0.0, (s, kw)
     print("flow off seed %%d: AUC %%.7f, %%d epochs" %% (r["seed"], r["test_metrics"]["test_auc"], r["epochs_run"]))
     if r["epochs_run"] < EPOCHS:
         print("  skipped: incomplete (%%d of %%d epochs)" %% (r["epochs_run"], EPOCHS))
@@ -2196,7 +2202,20 @@ if len(on) == 2 and len(off) == 2:
     print("context, no verdict: flow off against base60: %%+.7f" %% (st.mean(off) - st.mean(x["auc"] for x in BASE60)))
 else:
     print("fewer than two complete flow-off runs: no reading")
+assert not BAD, "seeds failed (exit code or no result): %%s" %% BAD
 """
+
+
+def _k64_flow_off_reading(reading_ref: str) -> str:
+    """The flow-off summary cell, shared by first and finish kernels."""
+    refs = _k64_references(extra=() if reading_ref in ("pairlab60", "base60") else (reading_ref,))
+    ref_files = sorted((ROOT / "results_k64" / reading_ref).glob("seed*/*.json"))
+    assert len(ref_files) == 2, ref_files
+    ref_t = [(json.loads(f.read_text()).get("so3c_kwargs") or {}).get("T", "absent")
+             for f in ref_files]
+    return _K64_FLOW_OFF_SUMMARY % (
+        reading_ref, ref_t, refs[reading_ref], refs["base60"], FLOW_OFF_RULE,
+        _k64_pooled_sd_all())
 
 
 def _k64_finish_slug(tag: str, seeds_s: str, part: int) -> str:
@@ -2207,7 +2226,8 @@ def _k64_finish_slug(tag: str, seeds_s: str, part: int) -> str:
 def build_k64_finish_dual(blob: str, tag: str, flags: list[str],
                           seeds: tuple[int, ...] = (0, 1), epochs: int = 60,
                           max_seconds: int = 39000, part: int = 2,
-                          rule_ref: str = "pairlab60") -> str:
+                          rule_ref: str = "pairlab60",
+                          flow_off_ref: str | None = None) -> str:
     """Finish a two-card K=64 run (build_k64_dual) that stopped on the session cap.
 
     `part` 2 mounts the first kernel; part p > 2 mounts finish kernel p - 1,
@@ -2223,6 +2243,8 @@ def build_k64_finish_dual(blob: str, tag: str, flags: list[str],
     checkpoint is reported, not restarted. The smoke and the parallel launch
     are build_k64_dual's. The summary reads the finished runs against
     pairlab60 by K64_CONFIRM_RULE, and prints base60 and pairlab120 beside.
+    If `flow_off_ref` is set, it instead uses the mirrored FLOW_OFF_RULE
+    against that flow-on reference.
     """
     import hashlib
     bundle_sha = hashlib.sha256(blob.encode()).hexdigest()[:12]
@@ -2236,7 +2258,8 @@ def build_k64_finish_dual(blob: str, tag: str, flags: list[str],
     seeds_s = "".join(str(s) for s in seeds)
     src_kernel = ("nsanya/so3c-k64-%s-seeds%s" % (tag.replace("_", "-"), seeds_s) if part == 2
                   else "nsanya/so3c-" + _k64_finish_slug(tag, seeds_s, part - 1))
-    refs = _k64_references(extra=() if rule_ref in ("pairlab60", "base60") else (rule_ref,))
+    reference = flow_off_ref or rule_ref
+    refs = _k64_references(extra=() if reference in ("pairlab60", "base60") else (reference,))
     pooled = _pooled_sd([[x["auc"] for x in refs["pairlab60"]],
                          [x["auc"] for x in refs["base60"]]])
     cells = [
@@ -2247,7 +2270,7 @@ Resumes the two-card K=64 run (beams + channels 8 + %s, %d epochs) from the
 last checkpoints in the mounted output of %s, with the same command and
 horizon, one seed per T4. Push only after that kernel has stopped. T4 with
 torch 2.11.0+cu128 pinned and asserted. Read against %s.
-""" % (part, tag, ", ".join(str(s) for s in seeds), " ".join(flags), epochs, src_kernel, rule_ref)),
+""" % (part, tag, ", ".join(str(s) for s in seeds), " ".join(flags), epochs, src_kernel, reference)),
         code("""
 import subprocess, time
 T0 = time.time()
@@ -2447,6 +2470,8 @@ if done:
 assert not BAD, "seeds failed (exit code or no result): %%s" %% BAD
 """ % (K64_CONFIRM_RULE[0], K64_CONFIRM_RULE[1], refs, K64_CONFIRM_RULE, rule_ref, pooled)),
     ]
+    if flow_off_ref is not None:
+        cells[-1] = code(_k64_flow_off_reading(flow_off_ref))
     stem = "k64_%s_finish%s_seeds%s" % (tag, "" if part == 2 else str(part), seeds_s)
     name = "kaggle_%s.ipynb" % stem
     _finalise(cells, NB_DIR / name)
@@ -5367,7 +5392,8 @@ def _registry() -> dict:
             reg["k64_%s_finish%s_seeds%s" % (tag, "" if part == 2 else str(part), "".join(str(s) for s in seeds))] = (
                 lambda b, t=tag, f=flags, s=seeds, e=epochs, pt=part: build_k64_finish_dual(
                     b, t, f, s, epochs=e, max_seconds=K64_FINISH_MAX_SECONDS.get(t, 39000), part=pt,
-                    rule_ref=K64_FINISH_RULE_REF.get(t, "pairlab60")))
+                    rule_ref=K64_FINISH_RULE_REF.get(t, "pairlab60"),
+                    flow_off_ref=K64_FINISH_FLOW_OFF.get(t)))
     for tag, flags, seed, epochs in K64_RUNS_PINNED:
         reg["k64_%s_seed%d" % (tag, seed)] = (
             lambda b, t=tag, f=flags, s=seed, e=epochs: build_k64_run(

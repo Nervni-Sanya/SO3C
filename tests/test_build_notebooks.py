@@ -482,6 +482,36 @@ def test_k64_combined_model_and_its_three_sessions(nb_dir) -> None:
     assert m3["id"] == "nsanya/so3c-k64-pairlatw64lab60fp64-finish3-seeds01"
     assert m3["kernel_sources"] == ["nsanya/so3c-data-prep-k-128", m2["id"]]
 
+def test_combined_flow_off_has_two_sessions_and_mirrored_reading(nb_dir) -> None:
+    """2026-11-29: the protocol-disagreement arbiter is the exact combined
+    model plus --flow-T 0, with its finish kernel reading on minus off."""
+    import json
+    combined = _assigned_list(ROOT / "notebooks" / "kaggle_k64_pairlatw64lab60fp64_seeds01.ipynb", "BASE")
+    tag = "pairlatw64lab60fp64flowoff"
+    stems = ["k64_%s_seeds01" % tag, "k64_%s_finish_seeds01" % tag]
+    assert B.main(["--only"] + stems) == 0
+    for stem in stems:
+        nb = nb_dir / ("kaggle_%s.ipynb" % stem)
+        assert _assigned_list(nb, "BASE") == combined + ["--flow-T", "0"], stem
+        text = "".join("".join(c["source"]) for c in
+                       json.loads(nb.read_text(encoding="utf-8"))["cells"])
+        cap = 39000 if stem == stems[0] else B.K64_FINISH_MAX_SECONDS[tag]
+        assert "TAG, SEEDS, EPOCHS, MAX_SECONDS = '%s', [0, 1], 60, %d" % (tag, cap) in text
+        assert repr(B.FLOW_OFF_RULE) in text and repr(B._k64_pooled_sd_all()) in text
+        assert "the flow pays" in text and "the flow adds nothing" in text
+        for row in B._k64_references(extra=("pairlatw64lab60fp64",))["pairlatw64lab60fp64"]:
+            assert repr(row["auc"]) in text
+    finish_nb = nb_dir / ("kaggle_%s.ipynb" % stems[1])
+    finish_text = "".join("".join(c["source"]) for c in
+                          json.loads(finish_nb.read_text(encoding="utf-8"))["cells"])
+    assert "CONFIRMED at K=64" not in finish_text
+    assert 'globals().get("DONE"' in finish_text
+    assert B.K64_FINISH_PARTS.get(tag, 2) == 2
+    first = "nsanya/so3c-k64-pairlatw64lab60fp64flowoff-seeds01"
+    meta = json.loads((nb_dir / "kernel-metadata-k64-pairlatw64lab60fp64flowoff-finish-seeds01.json").read_text())
+    assert meta["kernel_sources"] == ["nsanya/so3c-data-prep-k-128", first]
+
+
 def test_pinned_setup_pins_the_local_torch_build() -> None:
     """2026-11-07: Kaggle's image moved to torch 2.11.0+cu130, and pip's
     "torch==2.11.0" is satisfied by it, so the pinned setup must ask for the
