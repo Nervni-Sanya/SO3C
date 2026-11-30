@@ -1,0 +1,71 @@
+[{"stream_name":"stderr","time":11.69346512,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":11.693520954,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":11.693528013,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":11.693532509,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":12.421020566,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":12.421064615,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":12.421070563,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":12.421074704,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":13.867621371,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":13.867658522,"data":"Tesla T4, 15360 MiB\n"}
+,{"stream_name":"stdout","time":14.005446342,"data":"['benchmarks', 'so3c', 'tests']\n"}
+,{"stream_name":"stderr","time":14.006200081,"data":"/tmp/ipykernel_22/1274218585.py:3: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.\n"}
+,{"stream_name":"stderr","time":14.006214905,"data":"  tarfile.open(fileobj=io.BytesIO(base64.b64decode(CODE_B64)), mode=\"r:gz\").extractall(\"/kaggle/working/repo\")\n"}
+,{"stream_name":"stderr","time":14.006219718,"data":"\n"}
+,{"stream_name":"stderr","time":14.006223353,"data":"/tmp/ipykernel_22/1274218585.py:3: DeprecationWarning: Python 3.14 will, by default, filter extracted tar archives and reject files or modify their metadata. Use the filter argument to control this behavior.\n"}
+,{"stream_name":"stderr","time":14.006227383,"data":"  tarfile.open(fileobj=io.BytesIO(base64.b64decode(CODE_B64)), mode=\"r:gz\").extractall(\"/kaggle/working/repo\")\n"}
+,{"stream_name":"stdout","time":14.207456178,"data":"device: Tesla T4\n"}
+,{"stream_name":"stdout","time":14.207482756,"data":"Tesla T4\n"}
+,{"stream_name":"stdout","time":31.935920295,"data":"torch 2.11.0+cu130 - installing 2.11.0+cu128\n"}
+,{"stream_name":"stdout","time":261.392738986,"data":"pip rc 0 in 229 s\n"}
+,{"stream_name":"stdout","time":263.467520533,"data":"torch 2.11.0+cu128 on Tesla T4\n"}
+,{"stream_name":"stdout","time":263.467556737,"data":"Tesla T4\n"}
+,{"stream_name":"stdout","time":266.026349933,"data":"cards: ['Tesla T4', 'Tesla T4']\n"}
+,{"stream_name":"stdout","time":266.23471672,"data":"data: /kaggle/input/notebooks/nsanya/so3c-data-prep-k-128/data | bundle ab72b5806e0e\n"}
+,{"stream_name":"stdout","time":278.432509153,"data":".                                                                        [100%]\n"}
+,{"stream_name":"stdout","time":278.432559928,"data":"1 passed, 39 deselected in 8.82s\n"}
+,{"stream_name":"stdout","time":278.432566838,"data":" \n"}
+,{"stream_name":"stdout","time":1278.787467382,"data":"card 0: exit 0, result True\n"}
+,{"stream_name":"stdout","time":1278.787509001,"data":"   seed 0: 345 s, AUC 0.9219, compile {'backend': 'inductor', 'd_logit': 5.347728438209742e-05, 'd_grad': 5.797579793573801e-07, 'used': 'compiled'}, {'torch': '2.11.0+cu128', 'cuda': '12.8', 'python': '3.13.16', 'device': 'cuda', 'gpu': 'Tesla T4'}\n"}
+,{"stream_name":"stdout","time":1278.787514377,"data":"card 1: exit 0, result True\n"}
+,{"stream_name":"stdout","time":1278.787517664,"data":"   seed 1: 334 s, AUC 0.9200, compile {'backend': 'inductor', 'd_logit': 5.77166756556835e-05, 'd_grad': 1.1169429142726856e-06, 'used': 'compiled'}, {'torch': '2.11.0+cu128', 'cuda': '12.8', 'python': '3.13.16', 'device': 'cuda', 'gpu': 'Tesla T4'}\n"}
+,{"stream_name":"stdout","time":1278.787528682,"data":"parallel: seeds [0, 1]\n"}
+,{"stream_name":"stdout","time":1278.804730572,"data":"seed 0 on card 0\n"}
+,{"stream_name":"stdout","time":1278.807451872,"data":"seed 1 on card 1\n"}
+,{"stream_name":"stdout","time":41214.677846318,"data":"=== seed 0: exit 0 ===\n"}
+,{"stream_name":"stdout","time":41214.677912788,"data":"[top_tagging_canonical] top_tagging_constituents(k=64,norm=global,split=canonical) | features=4 classes=2 | train=1211000 val=403000 test=404000\n"}
+,{"stream_name":"stdout","time":41214.677921498,"data":"[top_tagging_canonical] so3c_message_set (equivariant_set) | train ...\n"}
+,{"stream_name":"stdout","time":41214.677928532,"data":"[compile] backend=inductor, first batch: max |d logit| 5.2e-05, max |d grad| 5.8e-07 (relative)\n"}
+,{"stream_name":"stdout","time":41214.677935097,"data":"[train] stopping at epoch 30: this session ran 39373s, over max_seconds=39000. Rerun with --resume.\n"}
+,{"stream_name":"stdout","time":41214.677941517,"data":"   val_acc=0.936  test_acc=0.937 auc=0.984 1/eB@0.3=1278  (39373.4s)\n"}
+,{"stream_name":"stdout","time":41214.677948043,"data":"\n"}
+,{"stream_name":"stdout","time":41359.684810684,"data":"=== seed 1: exit 0 ===\n"}
+,{"stream_name":"stdout","time":41359.684879138,"data":"[top_tagging_canonical] top_tagging_constituents(k=64,norm=global,split=canonical) | features=4 classes=2 | train=1211000 val=403000 test=404000\n"}
+,{"stream_name":"stdout","time":41359.684885781,"data":"[top_tagging_canonical] so3c_message_set (equivariant_set) | train ...\n"}
+,{"stream_name":"stdout","time":41359.684890228,"data":"[compile] backend=inductor, first batch: max |d logit| 4.6e-05, max |d grad| 3.6e-07 (relative)\n"}
+,{"stream_name":"stdout","time":41359.684894788,"data":"[train] stopping at epoch 31: this session ran 39523s, over max_seconds=39000. Rerun with --resume.\n"}
+,{"stream_name":"stdout","time":41359.684899128,"data":"   val_acc=0.936  test_acc=0.937 auc=0.985 1/eB@0.3=1262  (39522.8s)\n"}
+,{"stream_name":"stdout","time":41359.684903321,"data":"\n"}
+,{"stream_name":"stdout","time":41359.684907329,"data":"failed seeds: none\n"}
+,{"stream_name":"stdout","time":41359.684911362,"data":"kernel time 11.48 h\n"}
+,{"stream_name":"stdout","time":41359.703262292,"data":"seed 0: 30 epochs, 10.94 h (1312 s/epoch) | torch 2.11.0+cu128 on Tesla T4 | batch order epoch 1 4956a97c5cb4356c52e25711c90c47b09d1f3aa680704b0f679fb5adca1bb0fe\n"}
+,{"stream_name":"stdout","time":41359.70328248,"data":"  AUC 0.98428  rej@0.3 1277.9  rej@0.5 334.8  final val loss 0.15985  (lowest 0.15829 at epoch 27)\n"}
+,{"stream_name":"stdout","time":41359.703288375,"data":"  INCOMPLETE (epoch 30 of 60): stopped on the time cap; finish before comparing\n"}
+,{"stream_name":"stdout","time":41359.703292967,"data":"seed 1: 31 epochs, 10.98 h (1275 s/epoch) | torch 2.11.0+cu128 on Tesla T4 | batch order epoch 1 99fdd6358841957e8d3d1294d0b55f55527b4b711eccacdafa8445ab04e904ae\n"}
+,{"stream_name":"stdout","time":41359.703297603,"data":"  AUC 0.98471  rej@0.3 1262.0  rej@0.5 336.5  final val loss 0.15896  (lowest 0.15786 at epoch 28)\n"}
+,{"stream_name":"stdout","time":41359.703302343,"data":"  INCOMPLETE (epoch 31 of 60): stopped on the time cap; finish before comparing\n"}
+,{"stream_name":"stdout","time":41360.288658806,"data":"flow off seed 0: AUC 0.9842825, 30 epochs\n"}
+,{"stream_name":"stdout","time":41360.288690685,"data":"  skipped: incomplete (30 of 60 epochs)\n"}
+,{"stream_name":"stdout","time":41360.288696699,"data":"flow off seed 1: AUC 0.9847077, 31 epochs\n"}
+,{"stream_name":"stdout","time":41360.288715073,"data":"  skipped: incomplete (31 of 60 epochs)\n"}
+,{"stream_name":"stdout","time":41360.288720176,"data":"flow on (pairlatw64lab60fp64): 0.9851047 0.9849807\n"}
+,{"stream_name":"stdout","time":41360.28872378,"data":"fewer than two complete flow-off runs: no reading\n"}
+,{"stream_name":"stderr","time":41363.200279964,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":41363.200332456,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":41363.454211251,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":41363.454254823,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":41364.322314048,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":41364.407810332,"data":"[NbConvertApp] Writing 338017 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":41366.865183105,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":41367.459744421,"data":"[NbConvertApp] Writing 656208 bytes to __results__.html\n"}
+]
