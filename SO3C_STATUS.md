@@ -1,6 +1,6 @@
 # SO3C status
 
-Last updated 2026-11-29. This is the single place to start from. Commit hashes point at the evidence for every number. Hashes of work from before the snapshot (2026-09-16) are commits in the **so33** repository this one was split from; hashes of later work, some marked **(SO3C)**, are commits in this repository; `git cat-file -t <hash>` tells which (see [Provenance](#provenance)).
+Last updated 2026-12-04. This is the single place to start from. Commit hashes point at the evidence for every number. Hashes of work from before the snapshot (2026-09-16) are commits in the **so33** repository this one was split from; hashes of later work, some marked **(SO3C)**, are commits in this repository; `git cat-file -t <hash>` tells which (see [Provenance](#provenance)).
 
 ## Scope and goal
 
@@ -25,7 +25,7 @@ Last updated 2026-11-29. This is the single place to start from. Commit hashes p
 | | params | AUC | 1/ε_B@0.3 | 1/ε_B@0.5 | final val loss |
 |---|---|---|---|---|---|
 | **combined model, mean of seeds 0 and 1** | 67,874 | **0.98504 ± 0.00009** | 1286.1 ± 0.0 | 351.0 ± 9.9 | 0.15583 / 0.15634 |
-| combined, seed 0 (the better, by test AUC; the best single run so far) | 67,874 | **0.98510** | 1286.1 | 344.0 | 0.15583 |
+| combined, seed 0 (the better flow-on seed, by test AUC) | 67,874 | **0.98510** | 1286.1 | 344.0 | 0.15583 |
 | combined, seed 1 | 67,874 | 0.98498 | 1286.1 | 358.0 | 0.15634 |
 | width, mean of seeds 0 and 1 (confirmed 2026-11-01; table below) | 61,602 | 0.98488 ± 0.00006 | 1462.2 ± 112.0 | 344.0 ± 6.6 | 0.15659 / 0.15662 |
 | ensemble of the two combined seeds | | 0.98548 | 1402.2 | 373.2 | |
@@ -33,6 +33,8 @@ Last updated 2026-11-29. This is the single place to start from. Commit hashes p
 | ensemble of the two combined and the three pair-latent seeds | | 0.98569 | 1615.3 | 392.1 | |
 | **ensemble of all seven** (combined, width, pair latent) | | **0.98575** | 1553.2 | 384.6 | |
 | ensemble of the two width seeds (2026-11-01; still the best rejection) | | 0.98539 | **1682.6** | 370.5 | |
+
+The later combined flow-off ablation (`8d852c2`) scores **0.98528 / 0.98515** (mean 0.98521), so its seed 0 is the highest recorded single-run AUC. Both runs are above both flow-on runs. This is an ablation result, **not a new confirmed configuration**, and it is not included in the ensembles above.
 
 Gap to PELICAN (0.9870 / 2250): **0.0012 AUC and a factor 1.45 in rejection for the seven-model ensemble**, 0.0015 and 1.60 for the combined two-seed ensemble, 0.0020 and 1.75 for the combined mean. The width ensemble keeps the smallest rejection gap (1.34). Against other published models: the seven-model ensemble (about 339,000 parameters in all) is level with PELICAN's 11,000-parameter model in AUC at its published precision (0.98575 against 0.9858) and 326 below it in rejection (1879 ± 103); the four- and five-model ensembles match ParticleNet's rejection (1615.3 against 1615 ± 93, 366,000 parameters) 0.0001 below its AUC (0.9858). The combined runs are level with PELICAN's 3,000-parameter model in AUC (0.98510 and 0.98498 against 0.9850) and below it in rejection (1286 against 1494 ± 43). **The reading fixed before the push says unresolved:** against width the mean gains +0.00016 and both runs lie above both width runs, but the gain is under the +0.0003 line (pooled-sd t = 0.55, 2 df, p = 0.64; Welch t = 2.19, p = 0.18). **Whether the components' gains add is not resolved:** over the 60-epoch `--pair-lab` runs (same two seeds) width gains +0.00046, the pair latent +0.00037 and both together +0.00062, three quarters of the sum (+0.00083). With the pooled sd and two runs per arm, the shortfall against full additivity is 0.5 standard errors and the gain over width 0.55, so neither full additivity nor "nothing beyond width" is excluded. At ε_S = 0.3 both combined runs pass 157 of the 201,914 background jets (1/ε_B = 1286.1 each), the width runs 131 and 146. With counts this small, two runs each and width's own seeds 158 apart, the −176 against width is not resolved (see the note on rejection noise below). At ε_S = 0.5 the combined mean is 351.0 against width's 344.0, mixed by seed. The combined runs overfit nearly as much as width's seed 1 (validation − train 0.0085 and 0.0086, against 0.0056 / 0.0089 for width and 0.0057–0.0062 for the pair latent), yet reach the lowest final validation loss of any K=64 run. The four ensembles were the combinations listed before the results were fetched.
 
@@ -212,7 +214,7 @@ Full agent text: `so3c_notes/gap_to_sota_2026-09-13.md`. Three of the workflow's
 
 Open design choices: the ranking metric (angle against strength), attention on or off, and float64 pair features (which keep the compiled and eager passes in agreement).
 
-## GPU window 2026-11-28 → 2026-12-05 (in progress): the combined model with flow off
+## GPU window 2026-11-28 → 2026-12-05 (closed): the combined model with flow off
 
 The user approved this arbiter on 2026-11-29 after the two flow-off protocols disagreed (`4e32fa7`). It changes exactly one thing in the frozen combined model: add `--flow-T 0` to the committed `pairlatw64lab60fp64` command. Pair features, pair latent 8, width, float64 pair features, seeds, batch order, schedule and readout are unchanged. Results will go to `results_k64/pairlatw64lab60fp64flowoff/`.
 
@@ -226,6 +228,17 @@ The user approved this arbiter on 2026-11-29 after the two flow-off protocols di
 - otherwise **unresolved**.
 
 The 95% interval uses the same five-arm pooled within-configuration sd as the previous K=64 ablation: 0.00019 on 6 df, about ±0.00048. Runs below 60 epochs are excluded; fewer than two complete runs gives no reading. The reading is shared by the first and finish notebooks and the finish notebook does not print the ordinary, oppositely directed `K64_CONFIRM_RULE` verdict. Context only, without a verdict: flow off against base60. This experiment answers whether the flow contributes in the final combined model; it does not by itself select a paper genre. Any rewrite remains a separate step requiring the user's go-ahead.
+
+**Results (`c0a4856`, `8d852c2`; 11.48 + 10.81 = 22.29 GPU-h): the flow adds nothing in the final combined model.** The first session stopped at epochs 30 and 31. The finish resumed exactly and both seeds completed 60 epochs, compiled, with finite checkpoints, canonical score labels and matching code provenance. Every AUC was recomputed from the stored scores.
+
+| combined model | seed 0 AUC | seed 1 AUC | mean | Δ = on − off (95% interval) | verdict |
+|---|---:|---:|---:|---|---|
+| flow on | 0.9851047 | 0.9849807 | 0.98504 | **−0.0001705** [−0.0006456, +0.0003047] | **the flow adds nothing** |
+| flow off | 0.9852792 | 0.9851472 | 0.98521 | | |
+
+Both same-seed differences are negative (−0.0001744 and −0.0001665): flow off is above flow on, not the reverse. Flow off also has higher mean rejection (1433.2 against 1286.1 at ε_S = 0.3; 360.5 against 351.0 at ε_S = 0.5) and lower final validation loss (0.15552 against 0.15608). These secondary differences and the AUC interval do not establish that removing the flow helps; the pre-registered verdict is no measured contribution, not proof of an exactly zero effect.
+
+Together with the earlier K=64 pair-feature ablation (Δ = −0.0000260) and the short probe (Δ = +0.0006544, p = 0.0112), the measured picture is a **positive flow effect on the short probe but no measured contribution at the full 60-epoch schedule**, in either the pair-feature model or the final combined model. An early-training optimisation benefit that disappears by 60 epochs remains an interpretation, not a directly tested mechanism. The pre-registered experimental sequence is complete. Any genre, abstract or paper rewrite is a separate decision requiring the user's go-ahead.
 
 ## GPU window 2026-11-21 → 2026-11-28 (closed): does the flow carry anything?
 
