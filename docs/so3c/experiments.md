@@ -418,9 +418,10 @@ directories were accepted); when seeds are shared, each member also records its
 ### A. Canonical top tagging
 
 Published split, full training set. ✗ marks the model that is not
-Lorentz-invariant once trained; bold marks the best configuration by AUC
-(mean over seeds; the best single run, seed 0 of the combined model, scored
-0.98510 / 1286 at 60 epochs) and the best ensembles by AUC and by rejection. GPU runs used float32 according to their
+Lorentz-invariant once trained; bold marks the final flow-on configuration and
+the best ensembles by AUC and by rejection. The best single run is the combined
+flow-off ablation's seed 0 (0.98528 / 1474 at 60 epochs), which is not a newly
+confirmed architecture. GPU runs used float32 according to their
 notebook commands; `results/` is not committed.
 
 | Model | Params | $K$ | Seeds | Epochs | AUC | Acc. | $1/\varepsilon_B$ @ 0.3 | $1/\varepsilon_B$ @ 0.5 | Hours / seed | Source |
@@ -446,6 +447,7 @@ notebook commands; `results/` is not committed.
 | the same with a third seed (seed 2, `--pair-lab-fp64`) | 26,738 | 64 | 3 | 60 | 0.98482 ± 0.00015 | — | 1359 ± 88 | 347 ± 9 | 13.97 GPU § ¶ | + `results_k64/pairlatlab60fp64/` |
 | `so3c_message_set` + beams, 8 channels, pair features **and width** (`--pair-lab --act-hidden 64 --msg-dim 24 --scalar-dim 24`) | 61,602 | 64 | 2 | 60 | 0.98488 ± 0.00006 | 0.9382 | 1462 ± 112 | 344 ± 7 | 14.52–14.81 GPU § ¶ | `results_k64/w64s24lab60/` |
 | `so3c_message_set` + beams, 8 channels, pair features, **the pair latent and width** (`--pair-lab --pair-latent 8 --act-hidden 64 --msg-dim 24 --scalar-dim 24 --pair-lab-fp64`) | 67,874 | 64 | 2 | 60 | **0.98504 ± 0.00009** | 0.9386 | 1286 ± 0 | 351 ± 10 | 21.23–21.35 GPU § ¶ | `results_k64/pairlatw64lab60fp64/` |
+| the same with the **flow off** (ablation; the same command plus `--flow-T 0`, not a newly confirmed architecture) | 67,874 | 64 | 2 | 60 | 0.98521 ± 0.00009 | — | 1433 ± 57 | 361 ± 14 | 21.11–21.26 GPU | `results_k64/pairlatw64lab60fp64flowoff/` |
 | seeds 0 and 1 at 30 epochs, scores averaged | — | 64 | 2 | 30 | 0.98373 | — | 1174 | 306 | — | `results_message/beams_k64/ensemble_seeds01.json` |
 | seeds 0, 1 and 2 at 30 epochs, scores averaged | — | 64 | 3 | 30 | 0.98378 | — | 1160 | 316 | — | `results_k64/headline/ensemble_seeds012.json` |
 | those three and the 60-epoch run, scores averaged | — | 64 | 4 | 30, 60 | 0.98396 | — | 1231 | 328 | — | `results_k64/headline60/ensemble_seeds012_plus_60ep.json` |
@@ -792,7 +794,7 @@ Values checked against the source tables, from
 
 PELICAN at 1,000 parameters (0.9835 / 1145 ± 74) matches the 60-epoch
 beams-only SO3C model (22,834 parameters, 0.98363 / 1141) and is 0.0004 AUC
-below its 120-epoch continuation (0.98392 / 1202). The best single SO3C run,
+below its 120-epoch continuation (0.98392 / 1202). The best single flow-on SO3C run,
 seed 0 of the combined model (lab-frame pair features, the pair latent and
 width; 67,874 parameters, 0.98510 / 1286, 60 epochs), is level with PELICAN's
 3,000-parameter model in AUC and below it in rejection; the pair-latent and width
@@ -1001,9 +1003,10 @@ predates the L-GATr row of the reference table.
    `w64s24` arm of table M are single-seed, and so is the best beams-only single
    model (120 epochs). The pair-feature and control rows at $K=64$ over 60
    epochs have two seeds each, and so does the pair-feature continuation to 120
-   epochs (the same two runs, not new seeds); the best single model is
-   seed 0 of the combined model (0.98510, 60 epochs), picked on test AUC; the
-   width and combined rows have two seeds and the pair-latent row three. Measured spreads:
+   epochs (the same two runs, not new seeds); the best single flow-on model is
+   seed 0 of the combined model (0.98510, 60 epochs), picked on test AUC. The
+   flow-off ablation's seed 0 reaches 0.98528 but is not a newly confirmed
+   architecture. The width and combined rows have two seeds and the pair-latent row three. Measured spreads:
    ±0.00014 AUC and ±75 rejection for the 30-epoch headline (three seeds),
    ±0.00021 and ±0.00035 AUC for the two-seed 60-epoch control and pair-feature
    runs (±0.00029 for the pair-feature runs at 120), ±0.00017 and ±58 on the probe protocol, ±0.00020 and ±32 on

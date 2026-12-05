@@ -5,7 +5,7 @@ from setuptools import setup, find_packages
 setup(
     name="so3c",
     # Keep in step with so3c.__version__ and the version in CITATION.cff.
-    version="1.0.0",
+    version="1.1.0",
     description=(
         "SO3C: Lorentz-covariant jet tagging with complexified-SO(3) "
         "geodesic flows"

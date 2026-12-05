@@ -69,5 +69,5 @@ __all__ = [
     "SO3CInteraction",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 __author__ = "Panchenko Alexander"

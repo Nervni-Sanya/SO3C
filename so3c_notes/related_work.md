@@ -1,12 +1,13 @@
 # Related-work notes for the SO3C preprint
 
-Rewritten 2026-11-12 to match the preprint (`SO3C_preprint/so3c_preprint.tex`, 12 pages).
+Rewritten 2026-12-05 for preprint v1.1 (`SO3C_preprint/so3c_preprint.tex`).
 The earlier version described an SO(3,3) design with approximate equivariance and an
-adaptive-solver flow. Neither describes SO3C: the construction is exactly covariant, the
-flow is a closed-form complex Rodrigues step, and no ODE solver is used. SO(3,3) is a
+adaptive-solver flow. SO3C is exactly covariant and applies one closed-form
+exponential group element per round, with the generator frozen at the round input;
+it does not integrate the state-dependent trajectory. SO(3,3) is a
 separate paper (see `REMOVED.md`), so it is not positioned against here.
 
-Numbers below are the preprint's Table 3 (canonical split, test set, 1/ε_B at ε_S = 0.3).
+Numbers below are the preprint's Table 4 (canonical split, test set, 1/ε_B at ε_S = 0.3).
 Published values are as reported in the cited tables; SO3C values are our runs.
 
 ## Our construction, in one paragraph (for the positioning)
@@ -136,10 +137,11 @@ against 0.0001 in float64), so evaluation on boosted jets needs float64.
 
 > "Prior Lorentz-equivariant taggers build the symmetry into linear layers or message passing
 > on four-vectors or fixed tensor representations. SO3C instead lifts each constituent to a
-> complex 3-vector through its bivector with the jet momentum and applies a closed-form complex
-> rotation whose connection is built from invariants, so the update is exactly covariant with
-> no ODE solver. On the canonical top-tagging benchmark it reaches AUC 0.98504 with 67,874
-> parameters, below PELICAN, L-GATr-slim and LLoCa-Transformer."
+> complex 3-vector through its bivector with the jet momentum and applies one exponential
+> group element per round, with the generator frozen at the round input; it does not integrate
+> the state-dependent trajectory. Controlled flow-off ablations show a resolved benefit on
+> the short probe but no measured contribution at 60 epochs, so full-schedule performance
+> is attributable to the beams, pair features, width and pair latent rather than the flow."
 
 The abstract currently says only that SO3C is below PELICAN, which is still true. Add the
 other two comparisons only if the abstract is reopened together with `CITATION.cff`.

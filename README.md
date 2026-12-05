@@ -12,11 +12,12 @@
 
 SO3C builds jet taggers on the complexified rotation algebra
 so(3) ⊕ i·so(3) = so(3,ℂ) ≅ so(3,1), which is the Lorentz algebra. Each
-particle carries a complex 3-vector z ∈ ℂ³. A learned connection a ∈ ℂ³ moves
-it along the flow ż = −[a]× z, which conserves the bilinear invariant
-z·z = Σᵢ zᵢ² and is evaluated in closed form with a complex Rodrigues formula,
-so no ODE solver is involved. Jet constituents enter ℂ³ through a bivector lift
-on which a Lorentz transformation acts as z ↦ Qz with Q ∈ SO(3,ℂ).
+particle carries a complex 3-vector z ∈ ℂ³. Each round freezes its learned
+connection at the round input and applies one exponential group element,
+evaluated in closed form with a complex Rodrigues formula that conserves
+z·z = Σᵢ zᵢ²; it does not integrate the state-dependent trajectory. Jet
+constituents enter ℂ³ through a bivector lift on which a Lorentz
+transformation acts as z ↦ Qz with Q ∈ SO(3,ℂ).
 
 ## Goal and status
 
@@ -29,6 +30,7 @@ training, 403,000 validation and 404,000 test jets. It has not been reached.
 | **SO3C** with lab-frame pair features, a pair latent and width, `so3c_message_set --beams --channels 8 --pair-lab --pair-latent 8 --act-hidden 64 --msg-dim 24 --scalar-dim 24 --pair-lab-fp64`, K = 64, 60 epochs, mean of 2 seeds | 67,874 | **0.98504 ± 0.00009** | 1286 ± 0 |
 | the same, the better seed by test AUC (the other: 0.98498 / 1286.1) | 67,874 | 0.98510 | 1286.1 |
 | the same, ensemble of the 2 seeds | 2 × 67,874 | 0.98548 | 1402.2 |
+| the combined model with flow off (ablation), the same command plus `--flow-T 0`, mean of 2 seeds; not a newly confirmed architecture | 67,874 | 0.98521 ± 0.00009 | 1433 ± 57 |
 | ensemble of the 2 combined, the 2 width and the 3 pair-latent runs | 2 × 67,874 + 2 × 61,602 + 3 × 26,738 | **0.98575** | 1553.2 |
 | SO3C with lab-frame pair features and width, `so3c_message_set --beams --channels 8 --pair-lab --act-hidden 64 --msg-dim 24 --scalar-dim 24`, K = 64, 60 epochs, mean of 2 seeds | 61,602 | 0.98488 ± 0.00006 | 1462 ± 112 |
 | the same, ensemble of the 2 seeds | 2 × 61,602 | 0.98539 | **1682.6** |
@@ -53,11 +55,23 @@ training, 403,000 validation and 404,000 test jets. It has not been reached.
 | PELICAN, its own size sweep | 3,000 | 0.9850 | 1494 ± 43 |
 | PELICAN, its own size sweep | 1,000 | 0.9835 | 1145 ± 74 |
 
-**The highest AUC so far (2026-11-08) comes from combining the two: the pair
+**Controlled flow-off ablations (2026-12-04) show a schedule-dependent result.**
+The flow has a resolved benefit on the short probe (Δ = +0.000654, p = 0.011),
+but no measured contribution at 60 epochs in either the pair-feature model
+(Δ = −0.000026 [−0.000501, +0.000449]) or the final combined model
+(Δ = −0.000170 [−0.000646, +0.000305]). “Adds nothing” is the pre-registered
+reading, not proof of exactly zero effect; the full-schedule comparisons were
+across kernels. The combined flow-off runs average **0.98521 ± 0.00009**, with
+rejection 1433 ± 57, and its seed 0 scores **0.98528**, the highest single run.
+This is an ablation, not a newly confirmed architecture, and it is not included
+in the ensembles below. Full-schedule performance is therefore attributable to
+the beams, pair features, width and pair latent rather than the covariant flow.
+
+**The final combined configuration (2026-11-08) puts the pair
 latent and width together on top of the pair features** (`--pair-latent 8
 --act-hidden 64 --msg-dim 24 --scalar-dim 24`, with the pair features computed
-in float64, 67,874 parameters). Its two seeds average 0.98504 and its better
-seed scores 0.98510, the best single run so far. That is +0.00016 over width
+in float64, 67,874 parameters). Its two flow-on seeds average 0.98504 and its better
+seed scores 0.98510. That is +0.00016 over width
 alone, with both runs above both width runs, but under the +0.0003 the reading
 fixed before the run required, so the gain over width stays "unresolved". Over
 the same-schedule pair-feature runs width gains +0.00046, the pair latent
